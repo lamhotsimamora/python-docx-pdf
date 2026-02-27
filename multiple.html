@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Batch DOCX to PDF Converter</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+</head>
+
+<body class="bg-gradient-to-br from-slate-100 to-slate-200 min-h-screen">
+
+<div id="app" class="flex items-center justify-center min-h-screen p-6">
+
+<div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl p-8">
+
+  <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">
+    Batch DOCX to PDF Converter
+  </h1>
+
+  <!-- Upload -->
+  <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-indigo-500 hover:bg-indigo-50 transition">
+
+    <input type="file"
+           multiple
+           ref="fileInput"
+           @change="handleFiles"
+           accept=".docx"
+           class="hidden">
+
+    <button type="button"
+            @click="$refs.fileInput.click()"
+            class="px-6 py-3 bg-indigo-600 text-white rounded-xl shadow hover:bg-indigo-700">
+      Pilih Multiple DOCX
+    </button>
+
+    <div v-if="fileList.length" class="mt-4 text-sm text-gray-600">
+      <div v-for="file in fileList" :key="file.name">
+        {{ file.name }}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Convert Button -->
+  <div class="text-center mt-6">
+    <button type="button"
+            @click="uploadFiles"
+            :disabled="!fileList.length || loading"
+            class="px-8 py-3 rounded-xl font-semibold text-white shadow transition"
+            :class="!fileList.length || loading
+              ? 'bg-gray-400 cursor-not-allowed'
+              : 'bg-green-600 hover:bg-green-700'">
+
+      <span v-if="!loading">Convert All</span>
+      <span v-else>Processing...</span>
+    </button>
+  </div>
+
+  <!-- Result -->
+  <div v-if="results.length" class="mt-8">
+
+    <h2 class="text-xl font-semibold mb-4 text-gray-700">
+      Hasil Konversi
+    </h2>
+
+    <div class="space-y-3">
+      <div v-for="item in results"
+           :key="item.original_name"
+           class="flex justify-between items-center bg-gray-50 p-4 rounded-xl shadow">
+
+        <span class="text-gray-700">
+          {{ item.original_name }}
+        </span>
+
+        <a :href="item.pdf_url"
+           target="_blank"
+           class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+          Download PDF
+        </a>
+      </div>
+    </div>
+
+    <!-- Download ZIP -->
+    <div v-if="zip_url" class="mt-6 text-center">
+      <a :href="zip_url"
+         target="_blank"
+         class="px-6 py-3 bg-blue-600 text-white rounded-xl shadow hover:bg-blue-700">
+        Download All (ZIP)
+      </a>
+    </div>
+
+  </div>
+
+</div>
+</div>
+
+<script>
+new Vue({
+  el: '#app',
+  data: {
+    fileList: [],
+    results: [],
+    zip_url: '',
+    loading: false
+  },
+
+  methods: {
+
+    handleFiles(event) {
+      this.fileList = Array.from(event.target.files)
+      this.results = []
+      this.zip_url = ''
+    },
+
+    async uploadFiles() {
+
+      if (!this.fileList.length) return
+
+      this.loading = true
+      this.results = []
+      this.zip_url = ''
+
+      const formData = new FormData()
+
+      this.fileList.forEach(file => {
+        formData.append('files', file)
+      })
+
+      try {
+
+        const response = await fetch('http://localhost:8000/upload-multiple', {
+          method: 'POST',
+          body: formData
+        })
+
+        const data = await response.json()
+
+        this.results = data.files || []
+        this.zip_url = data.zip_url || ''
+
+      } catch (error) {
+        alert("Server error: " + error)
+      }
+
+      this.loading = false
+    }
+
+  }
+})
+</script>
+
+</body>
+</html>
